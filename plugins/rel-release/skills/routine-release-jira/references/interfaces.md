@@ -58,7 +58,7 @@ Bitbucket Cloud REST 基址是 `https://api.bitbucket.org/2.0/repositories/derby
 - 建单时向 Jira REST、正式表单或 REL Helper 提交无版本的基础 Summary `【rate-parity】Routine Release`。RateParity Manager 初建主单的目标 Summary 为 `[rate-parity-manager] 【rate-parity】Routine Release`。按当前 schema，待补证据可留空时留空，必填且明确允许 `todo` 时仅在对应证据字段使用。标题始终使用干净的样式，包含占位的历史示例仅供辨认。
 - 创建、附加或保存正式表单后，以及 Initialize 前，读回同一 REL 的 Jira `summary`、App Name 和 `Create Routine Release Form` 中关联 `summary` 的问题 71。若自动规则在 App Name 写入前生成 `[]`，或将 App Version 的 `todo` 等占位拼入标题，先核对实际 App Name，再在原 REL 上同步修正主单和表单答案。以本期正确标题合并保存，避免重放旧标题或改动其他字段。等待自动规则处理后再次读取主单和表单，确认应用前缀非空、标题格式正确且两处一致；若仍被覆盖，报告实际状态，不重复建单。REL-10328 曾在创建后短暂出现 `[]`，App Name 后写入；此现象不证明自动规则的内部实现。
 - Initialize 后读回原 REL 和新关联的目标单标题，确认证据占位未进入目标标题。两单可保留各自的应用或环境前缀。出现偏差时按已授权范围处理并回读，不重复流转。
-- 有本期实际生产包的 tag 核验结果，并且更新范围包含标题时，可同步使用 `[rate-parity-manager] <已核实 tag> 【rate-parity】Routine Release`。历史 tag、待补证据和演练值不进入本期标题。
+- 补齐发布数据时默认包含标题；本期实际生产包的 tag 已核验后，同步正式表单和 REL 主单，使用 `[rate-parity-manager] <已核实 tag> 【rate-parity】Routine Release`。历史 tag、待补证据和演练值不进入本期标题。
 
 ## 正式表单创建（历史网页证据）
 
@@ -177,7 +177,7 @@ Content-Type: application/json
 先确认原 REL、应用、目标环境与实施日。按[构建核验](#bitbucket-标签pr-和构建)比较最新记录时，查看各步实际构建的应用、环境、完成时间、产物和 SHA-256；同名步骤可能构建 Stream，较新流水线也可能全部是 UAT。用合入 master 的 PR、tag、提交和对应 ADE PRODUCT 构建作交叉核对，构建详情页用于核验产物和签名。ADE Links（表单问题 56 / Jira customfield_14652）填写目标应用在 ADE PRODUCT 的 Deployment 发布页；具体链接从匹配当前应用及环境的参考 REL 取得。创建渠道返回默认映射时也须核对该字段。若用户要的是最新记录，而最近的生产包早于本次范围，将其作为带日期的构建快照，在实施计划内明确覆盖情况及发布前的复核或替换安排。
 
 1. 从目标工单的表单实例列表按名称精确选取 Create Routine Release Form，记下 issue 数字 ID、该实例 UUID、当前可编辑状态及整份答案。初建请求使用的模板 UUID 与已挂载实例 UUID 用途不同。公开 Forms API 可以用 GET /issue/{key}/form 枚举实例，GET /issue/{key}/form/{formId} 读取问题设计和现有答案。
-2. 保留所有未改的问题和富文本结构，按当前模板更新 App Version (76)、Package Signature (93)、ADE Links (56)、Code Review Record (64)，仅在本期实际构建 tag 已核验且更新范围包含标题时，才同步标题 (71) 中的版本。按本次回填范围更新 Implementation Plan (47)。Code Review Record 用本期合并 PR 的 inlineCard。初建时按选定参考 REL 准备 ADE Links、Implementation Plan 和 Rollback Plan (48)，核对链接与本期应用、环境及实施窗口一致。REL-9971 的示例为完整可点击的 PRODUCT/kube/deployment?pageNumber=1 地址（保留原链接的 #/app/），实施计划第一段以红色加粗提示本期发布日期和北京时间，随后分段列出可点击的 PRODUCT/kube/configmap 和同一应用 Deployment 地址，回滚计划为“使用ADE回滚至上一版本”。需要说明旧包时在实施计划末尾保留简短复核说明。保存前复核本期发布窗口、全部 PG 链接和回滚计划；如原值发生并发修改，基于新的答案重新合并。
+2. 保留所有未改的问题和富文本结构，按当前模板更新 App Version (76)、Package Signature (93)、ADE Links (56)、Code Review Record (64)，本期实际构建 tag 已核验时，补齐数据默认同步标题 (71) 中的版本，用户明确排除标题时除外。按本次回填范围更新 Implementation Plan (47)。Code Review Record 用本期合并 PR 的 inlineCard。初建时按选定参考 REL 准备 ADE Links、Implementation Plan 和 Rollback Plan (48)，核对链接与本期应用、环境及实施窗口一致。REL-9971 的示例为完整可点击的 PRODUCT/kube/deployment?pageNumber=1 地址（保留原链接的 #/app/），实施计划第一段以红色加粗提示本期发布日期和北京时间，随后分段列出可点击的 PRODUCT/kube/configmap 和同一应用 Deployment 地址，回滚计划为“使用ADE回滚至上一版本”。需要说明旧包时在实施计划末尾保留简短复核说明。保存前复核本期发布窗口、全部 PG 链接和回滚计划；如原值发生并发修改，基于新的答案重新合并。
 3. 以下为历史网页证据，本技能仅使用第 4 步公开 API。网页入口为原单「已附加表单 → 对应表单的 … → 编辑表单 → 保存」。在 REL-10203 实测，页面发送以下请求，返回 200 OK。请求体根对象就是按问题 ID 编码的整份答案映射，本次包含 24 项（含 139 和 152 的空选项）。不带 answers、form 或 fieldAnswers 外层。随后页面 POST fielddata 刷新关联字段。保存时不要执行提交或状态流转。
 
 ```http
@@ -190,7 +190,7 @@ Content-Type: application/json
 
    保存前核对 design.questions 中的 jiraField 与 Jira REST v3 当前字段原值。REL-10205 中的表单快照仍保留旧标题、普通文本链接及未格式化的计划。以已确认的 Jira 当前值对齐 71（Summary）、129（Release Notes）、56（ADE Links）、47（Implementation Plan），富文本保留完整 ADF。临写前重读表单及相关 Jira 字段，发现并发变化则重新合并。对同一实例 PUT 一次后 GET 回读，22 项答案逐项相等，主单关联字段（含 8 个 PG Smart Link）与保存前一致。该实测覆盖原有实例的读取、保存和回读；未测试创建或挂载表单。
 
-5. 保存后复读表单及 Jira 主单，核对版本、签名、两条可打开的链接、实施计划与原 PG 集合。已生成 ISSC 时，回填阶段可只读记录其标题及描述作为对照。按发布流程，关联 ISSC 可在 REL 下一次状态流转时同步。待该次业务流转实际发生，再回读同一 ISSC，逐项比对标题版本、Code Review Record 的 PR 链接、SHA256HASH 和 ADE 发布页。以实际字段值报告同步结果。REL-10207 实测至 Initialed 阶段：保存 REL 表单 65 秒后，ISSC-49409 仍保留旧快照；该例尚未验证下一次流转后的结果。
+5. 保存后复读表单及 Jira 主单，核对版本、签名、两条可打开的链接、实施计划与原 PG 集合。已生成 ISSC 时，回读其标题及描述作为对照；若用户要求同步关联 ISSC 标题，在核对实际关联和编辑权限后更新该标题并回读，不重复流转。按发布流程，关联 ISSC 可在 REL 下一次状态流转时同步。待该次业务流转实际发生，再回读同一 ISSC，逐项比对标题版本、Code Review Record 的 PR 链接、SHA256HASH 和 ADE 发布页。以实际字段值报告同步结果。REL-10207 实测至 Initialed 阶段：保存 REL 表单 65 秒后，ISSC-49409 仍保留旧快照；该例尚未验证下一次流转后的结果。
 
 ## 实际部署后的记录
 
