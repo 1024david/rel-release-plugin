@@ -1,0 +1,4 @@
+interface:
+  display_name: "配置 Jira Forms"
+  short_description: "在 Windows 上验证并保存 Jira Forms 授权，用于 REL 正式表单"
+  default_prompt: "使用 $configure-jira-forms 配置 Jira Forms 授权。"

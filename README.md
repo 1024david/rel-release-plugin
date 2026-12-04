@@ -4,6 +4,7 @@
 
 | Skill | 用途 |
 | --- | --- |
+| `configure-jira-forms` | 在 Windows 上验证正式表单的读取权限并加密保存凭据。 |
 | `routine-release-jira` | 从 Jira Sprint 或 Cadence 整理需求，确认范围后创建 REL、挂载正式表单，并按明确指令推进状态或回填。 |
 | `ade-pipeline-deploy` | 查询 Bitbucket 和 ADE 的构建、版本与部署结果，核对原流水线和发布证据。 |
 
@@ -17,6 +18,10 @@ codex plugin add rel-release@rel-release-marketplace
 ```
 
 安装后在新的 Codex 对话中选择「REL 发布助手」。
+
+## 配置 Jira Forms
+
+在 Codex 的「REL 发布助手」插件详情中进入设置，或在对话里调用 `$configure-jira-forms`。在 Windows 凭据提示中填写自己的 Atlassian 邮箱和 Jira API Token。读取到 REL 项目的正式模板后，插件才会加密保存凭据。整个步骤在本机完成，无需打开浏览器。
 
 ## 连接与权限
 

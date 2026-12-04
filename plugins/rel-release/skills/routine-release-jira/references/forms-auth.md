@@ -6,15 +6,7 @@
 
 使用有权浏览、创建和编辑 `REL` 工单的 Atlassian 账号。已有获准的 API Token 可以复用。带范围的 Token 选择 Jira 的 `read:jira-work`、`write:jira-work`，并先实测 Forms 路径。 [Atlassian API Token 说明](https://support.atlassian.com/atlassian-account/docs/manage-api-tokens-for-your-atlassian-account/) · [Forms API 权限](https://developer.atlassian.com/cloud/forms/rest/api-group-forms-on-issue/)
 
-使用当前 Windows 账号在自己的 PowerShell 中配置。Token 通过掩码输入，并由 Windows 加密保存在本机临时目录。请把 Token 留在本机，避免粘贴到对话、仓库或日志。
-
-```powershell
-$relJiraEmail = Read-Host 'Atlassian 账号邮箱'
-$relJiraToken = Read-Host 'Jira API Token' -AsSecureString
-[pscredential]::new($relJiraEmail, $relJiraToken) | Export-Clixml -LiteralPath (Join-Path ([IO.Path]::GetTempPath()) 'codex-rel-forms-credential.clixml')
-```
-
-如果已指定其他获准的注入方式，使用该方式即可。配置完成后，告诉 Codex「Forms API 已配置，先只读验证，然后继续」。
+在 Codex 中进入「REL 发布助手」的设置，或直接调用 [`$configure-jira-forms`](../../configure-jira-forms/SKILL.md)。在 Windows 凭据提示中填写邮箱和 Token。脚本通过只读请求验证正式模板，成功后才将凭据加密保存到 Windows 临时目录下的 `codex-rel-forms-credential.clixml`。后续调用仍可使用已存在的同格式凭据，或用户指定的其他获准注入方式。Token 只在本机提示中输入。
 
 ## 接口预检
 

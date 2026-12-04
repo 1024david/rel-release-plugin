@@ -1,6 +1,6 @@
 {
   "name": "rel-release",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "在 Codex 中为 RateParity 准备例行 REL 发布单、核对 ADE 构建与部署证据，并回填已有发布单。",
   "skills": "./skills/",
   "interface": {
@@ -10,5 +10,6 @@
     "logo": "./assets/icon.png",
     "composerIcon": "./assets/icon.png",
     "defaultPrompt": "请先按我指定的发布日期和需求来源整理 REL 候选，等我确认范围后再创建。"
-  }
+  },
+  "onboardingSkill": "./skills/configure-jira-forms/SKILL.md"
 }
