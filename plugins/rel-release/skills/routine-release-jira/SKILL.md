@@ -1,6 +1,6 @@
 ---
 name: routine-release-jira
-description: 为 DerbySoft RateParity 准备 REL Routine Release。按 PAAS-GO Scrum 看板和迭代读取 PG 候选，经明确确认后建单，支持 Cadence 工时来源或只读对照、Initialize 和发布证据回填。
+description: 为 DerbySoft RateParity 准备 REL Routine Release。默认从 PAAS-GO Scrum 看板的当前 Sprint 读取 PG 候选，经明确确认后建单，支持指定看板、迭代或 Cadence 工时来源及只读对照、Initialize 和发布证据回填。
 ---
 
 # RateParity 例行发布单
@@ -13,10 +13,10 @@ description: 为 DerbySoft RateParity 准备 REL Routine Release。按 PAAS-GO S
 
 用户只问某个迭代有哪些需求时，直接按下方迭代规则只读列出候选即可。发布日期、提前量和范围确认用于实际建单。
 
-1. 使用当前发布周期的人员和日期。默认沿用 RateParity 的 David Zhang、Lei Cao、XinChen Jiang；如用户指定范围则以其为准。双周发布且未另指定时，以计划发布周之前连续两周的周一至周日作为候选 Cadence 范围，核对当前工作台或排期。目标发布日期默认按 Asia/Shanghai 取下周一，用户指定的日期优先。从目标发布日前一天按公司工作日历倒数，第 3 个工作日为最晚建单日，截止日当天仍可建单。提前量不足时，按[临时实施日与恢复目标日期](references/interfaces.md#临时实施日与恢复目标日期)选择留有额外余量的临时实施日，在建单预览说明两个日期及原因。需求候选仍按目标发布日期和已选迭代或工时区间读取。
+1. 目标发布日期默认按 Asia/Shanghai 取下周一，用户指定的日期优先。从目标发布日前一天按公司工作日历倒数，第 3 个工作日为最晚建单日，截止日当天仍可建单。提前量不足时，按[临时实施日与恢复目标日期](references/interfaces.md#临时实施日与恢复目标日期)选择留有额外余量的临时实施日，在建单预览说明两个日期及原因。临时实施日不改变已选 Sprint 或工时区间。
 2. 并行查询同日 REL、选定的参考 REL 和本次需求候选。默认参考单是 [REL-9971](https://derbysoft.atlassian.net/browse/REL-9971)，本次可指定其他单号或本站链接，按[参考单读取规则](references/interfaces.md#jira-查重与回读)核验。需求来源按用户输入选择：
-   - 按迭代准备时，先确定 PAAS-GO Scrum 看板和 Sprint，再按[看板与迭代读取规则](references/interfaces.md#paas-go-scrum-看板与迭代)读取两者交集中的 PG 工单。看板可用全名或 ID 指定。只给迭代名时沿用 Team Nix（8371），只给看板时列出该看板的迭代供用户选择。用每张非子任务工单自身的单号列候选，按 key 去重。
-   - 用户选择 Cadence 工时，或既未指定看板也未指定迭代时，按[日历读取与归父规则](references/interfaces.md#cadence-与-jira-归父)读取成员人工登记的工单，逐项归到直接父单（无父单则取自身），去重后筛选 PG 单号。
+   - 默认按[看板与迭代读取规则](references/interfaces.md#paas-go-scrum-看板与迭代)读取所选 PAAS-GO Scrum 看板的当前 Sprint。未指定看板时用 Team Nix（8371），未指定迭代时用该看板唯一处于 `active` 状态的 Sprint。用户指定迭代名时精确匹配，支持历史迭代。用每张非子任务工单自身的单号列候选，按 key 去重。无法唯一确定当前 Sprint 或读取失败时，报告原因并停在预览。
+   - 只有用户明确指定按 Cadence 工时日历取需求时，才按[日历读取与归父规则](references/interfaces.md#cadence-与-jira-归父)读取人工登记的工单，逐项归到直接父单（无父单则取自身），去重后筛选 PG 单号。工时成员默认沿用 David Zhang、Lei Cao、XinChen Jiang；双周发布且未指定工时范围时，取目标发布周之前连续两周的周一至周日，按当前排期核对。
    - 建单前列出来源及完整候选（单号、标题，迭代方式附类型和状态），默认纳入本期全部符合上述来源规则且已去重的候选。用户直接确认即采用全量，也可以指定排除项或仅纳入指定单号。收到确认后，将最终清单逐行写成 Release Notes 的 Jira Smart Link。清单为空、读取不完整、指定了候选外的单号或仍未确认时停在预览。更换来源、看板、迭代、发布日期或选项后重新确认。恢复一次已提交的建单时沿用该次已确认的清单。
 3. 初建时，本期尚未定版且未指定已完成的构建，待补的发布证据优先留空。仅当当前表单或 API 要求非空且接受 `todo` 时，在对应的证据字段（如 App Version、Code Review Record 或 Package Signature）填 `todo`，并在实施计划注明定版后补回原单。跳过对上一期 tag、PR 和构建日志的查询。已有本期发布版本或明确要求核验生产包时，按[接口说明](references/interfaces.md)查对应的 master 提交、合并 PR 和成功的 Manager PROD 构建。沿用上期标签需用户就本期明确同意，并说明上线前还需核实最终包。
 4. 从选定的参考 REL 读取本期可复用的 Summary 样式、分类与应用配置、实施时段及计划。初建使用表单 Summary `【rate-parity】Routine Release`，RateParity Manager 主单标题为 `[rate-parity-manager] 【rate-parity】Routine Release`。标题禁止带 `todo` 等版本占位。默认参考单的其他配置为 `rate-parity-manager`、Feature Release、go、ALL、Standard、Rate Parity、us-west-2 (Oregon)、ISSC、Normal、Low、预计停机 0 分钟，时段为 06:00–06:59 UTC，即北京时间 14:00–14:59。按本期确认的应用、目标环境、日期和时段填写；实施计划中的日期和时间须与字段一致。ADE Links 填匹配本期应用和环境的 PRODUCT 应用发布页。实施计划复用适用的日期提醒样式、ConfigMap 和应用发布链接；回滚计划沿用适用的参考文本。发布需求、版本、签名、合并 PR、ISSC/SDLC 编号、审批及完成记录按本期证据和流程填写。具体富文本格式见[表单回填](references/interfaces.md#保存原表单的答案)。

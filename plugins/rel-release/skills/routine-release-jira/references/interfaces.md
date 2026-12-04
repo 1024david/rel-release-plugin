@@ -2,10 +2,10 @@
 
 ## PAAS-GO Scrum 看板与迭代
 
-PAAS-GO 的 Jira 项目 key 为 `PG`。用户按迭代查询时可指定看板全名或正整数 ID。只有迭代名时，默认使用 [Team Nix 看板](https://derbysoft.atlassian.net/jira/software/projects/PG/boards/8371)（8371）。
+PAAS-GO 的 Jira 项目 key 为 `PG`。用户按迭代查询时可指定看板全名或正整数 ID。未指定看板时，默认使用 [Team Nix 看板](https://derbysoft.atlassian.net/jira/software/projects/PG/boards/8371)（8371）。
 
 1. **解析看板。** Jira REST 使用 `GET /rest/agile/1.0/board?projectLocation=PG&type=scrum`。Atlassian MCP 使用 `listJiraBoards`，传 `type="CMPScrum"`，按名称查找时可传 `name` 缩小范围。两个入口均按 `startAt` 读到 `isLast=true`，只保留 `location.projectKey=PG` 和 `type=scrum` 的看板。`projectKeyOrId` 按看板筛选器关联的项目查找，会遗漏位于 PAAS-GO 的 PBM Board（10069）。按名称时作去掉前后空格、不区分大小写的全名匹配，按 ID 时核对精确数值。无匹配、同名不唯一或看板不可用时，说明原因并列出可选名称和 ID，等待用户指定。显式指定的看板解析失败时暂停该次查询。
-2. **解析迭代。** 按选中看板的 ID 查找完整迭代名，包括已关闭的历史迭代。只给出看板时，用 `listJiraBoardSprints` 或 `GET /rest/agile/1.0/board/{boardId}/sprint` 列出迭代名称、ID 和状态供选择。已给出迭代名时，有 Atlassian MCP 可用 `getJiraBoardSprintData`，传选中的 `boardId`（字符串）、`sprintName` 和 `includeIssues=true`。核对返回的看板 ID、迭代列表中精确同名项唯一、解析出的迭代 ID，以及看板返回的工单 key 集合。使用 REST 时，通过同一个看板 Sprint 列表接口按 `startAt` 读完各页，精确匹配迭代名。
+2. **解析迭代。** 用 `listJiraBoardSprints` 或 `GET /rest/agile/1.0/board/{boardId}/sprint` 读取选中看板的迭代名称、ID 和状态。未指定迭代名时，读齐分页，仅选择唯一处于 `active` 状态的 Sprint。若没有 `active` Sprint 或有多个，报告实际候选并请用户指定迭代。指定迭代名时，有 Atlassian MCP 可用 `getJiraBoardSprintData`，传选中的 `boardId`（字符串）、`sprintName` 和 `includeIssues=true`。核对返回的看板 ID、迭代列表中精确同名项唯一、解析出的迭代 ID，以及看板返回的工单 key 集合。使用 REST 时，通过同一个看板 Sprint 列表接口按 `startAt` 读完各页，精确匹配迭代名。
 3. **读取候选。** REST 使用 `GET /rest/software/1.0/board/{boardId}/sprint/{sprintId}/issue`，请求 `summary,issuetype,status`，跟随 `nextPageToken` 读完。MCP 结果缺少类型等字段时，按已取得的工单 key 分页补查。MCP 只给出类型名时，用 `key in (…) AND issuetype NOT IN subTaskIssueTypes()` 取顶层项，请求 `summary,issuetype,status`。仅按 `project = PG AND sprint = …` 搜索会带入同项目其他看板的工单。查无迭代、同名不唯一、缺字段或分页失败时说明原因，保留只读状态。[Atlassian 看板 API](https://developer.atlassian.com/cloud/jira/software/rest/api-group-board/)
 4. 跳过 Jira 标记为子任务的项（REST 的 `fields.issuetype.subtask`）。其余 PG 工单保留自身 key 和类型，包括 Story、Task、Bug 和 Tech Enhancement；即使有 Epic 父级也保留原 key。每个 key 只列一次。候选清单附上标题、状态，以及看板和迭代各自的名称与 ID。按 [Skill 的默认全量预览和范围确认规则](../SKILL.md#准备字段)确定本次清单。
 
