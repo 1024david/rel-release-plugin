@@ -226,6 +226,9 @@ def handle(message):
     return {**reply, "result": result}
 
 if __name__ == "__main__":
+    if os.name == "nt":
+        # A long-lived working directory would block cache rotation on Windows.
+        os.chdir(Path.home())
     sys.stdin.reconfigure(encoding="utf-8")
     sys.stdout.reconfigure(encoding="utf-8")
     for line in sys.stdin:
