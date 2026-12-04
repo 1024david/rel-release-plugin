@@ -38,7 +38,7 @@ description: 查询 Bitbucket Pipelines 状态、步骤和日志，或通过 ADE
 
 调用参数与 ADE 特有问题见 [Bitbucket/ADE 操作参考](references/bitbucket-ade.md)。首次执行触发、恢复或故障处理前读取它。
 
-RateParity Manager 的原流水线结束后需要补填已有 REL 时，读取 [RateParity 发布后补填](references/rateparity-rel.md)，用本次发布证据交给 `routine-release-jira` 处理。
+执行 RateParity Manager 的生产构建前，先读 [RateParity Manager 生产构建与 REL 回填](references/rateparity-rel.md)。按用户授权选择独立 Build 或 Bitbucket 的 Build + Update。流水线结束后，用本次构建证据交给 `routine-release-jira` 处理。
 
 1. 先查目标环境／selector、服务和 commit 的近期 pipeline。发现匹配且运行中的发布就接续它；相同 SHA 的其他服务 pipeline 不算匹配。已有成功发布且用户未要求重发时报告现状，不重复发布。不同 SHA 的同环境发布正在运行时避免重叠，等待或遵守项目串行策略。
 2. 从真实配置选择 target。依赖 `BITBUCKET_BRANCH` 的 ADE pipeline 优先使用 branch ref target；不要为了固定 SHA 改成 commit-only target。调用前后核对远端与返回的 SHA；tag 发布保留项目要求的 tag 及变量。
