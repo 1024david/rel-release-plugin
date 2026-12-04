@@ -60,7 +60,9 @@ Bitbucket Cloud REST 基址是 `https://api.bitbucket.org/2.0/repositories/derby
 - Initialize 后读回原 REL 和新关联的目标单标题，确认证据占位未进入目标标题。两单可保留各自的应用或环境前缀。出现偏差时按已授权范围处理并回读，不重复流转。
 - 有本期实际生产包的 tag 核验结果，并且更新范围包含标题时，可同步使用 `[rate-parity-manager] <已核实 tag> 【rate-parity】Routine Release`。历史 tag、待补证据和演练值不进入本期标题。
 
-## 正式表单创建
+## 正式表单创建（历史网页证据）
+
+以下仅为历史证据；本技能执行时使用[纯 API 创建并挂载正式表单](#纯-api-创建并挂载正式表单)，不使用浏览器登录态。
 
 Jira REL 看板的 [Create Routine Release](https://derbysoft.atlassian.net/jira/core/projects/REL/forms/form/direct/3/3) 使用 ProForma 内部请求。浏览器正式提交在 [REL-10203](https://derbysoft.atlassian.net/browse/REL-10203) 上返回 `201 Created`，响应为 `{"id":"607049","key":"REL-10203"}`。直接调用只使用可以访问此站点内部请求的已授权连接。Jira 公共 REST 或 REL Helper 的认证可用时，仍需分别验证其对这个内部请求的访问能力。
 
@@ -146,7 +148,7 @@ Content-Type: application/json
 {"tabFields":{"<tabKey>":[{"fieldKey":"<schema 中的字段键>","value":"<按字段类型填写>"}]},"selectedTypes":["ISSC"],"idempotencyKey":"<本次确认标识>"}
 ```
 
-首次发送前记录 taskId 和 idempotencyKey；客户端标识格式为 `idem-` 加当前毫秒数，confirm 超时为 180 秒。客户端不会自动重试此 POST，服务端相同 key 的幂等保证尚未验证。解包后取 `relKey`。超时或缺少 key 时，先查 Jira 中同一实施日、报告人、应用和 PG 清单；可用原 taskId 辅助查映射状态，任务 GET 尚未证实可恢复确认结果。若仍不确定，暂停所有写入，保留现场。只有可靠确认原调用未建单，才可按原任务和原 key 恢复。正式表单的请求见[正式表单创建](#正式表单创建)。
+首次发送前记录 taskId 和 idempotencyKey；客户端标识格式为 `idem-` 加当前毫秒数，confirm 超时为 180 秒。客户端不会自动重试此 POST，服务端相同 key 的幂等保证尚未验证。解包后取 `relKey`。超时或缺少 key 时，先查 Jira 中同一实施日、报告人、应用和 PG 清单；可用原 taskId 辅助查映射状态，任务 GET 尚未证实可恢复确认结果。若仍不确定，暂停所有写入，保留现场。只有可靠确认原调用未建单，才可按原任务和原 key 恢复。正式表单操作见[纯 API 创建并挂载正式表单](#纯-api-创建并挂载正式表单)。
 
 ## Initialize 与 ISSC 核验
 
@@ -176,14 +178,14 @@ Content-Type: application/json
 
 1. 从目标工单的表单实例列表按名称精确选取 Create Routine Release Form，记下 issue 数字 ID、该实例 UUID、当前可编辑状态及整份答案。初建请求使用的模板 UUID 与已挂载实例 UUID 用途不同。公开 Forms API 可以用 GET /issue/{key}/form 枚举实例，GET /issue/{key}/form/{formId} 读取问题设计和现有答案。
 2. 保留所有未改的问题和富文本结构，按当前模板更新 App Version (76)、Package Signature (93)、ADE Links (56)、Code Review Record (64)，仅在本期实际构建 tag 已核验且更新范围包含标题时，才同步标题 (71) 中的版本。按本次回填范围更新 Implementation Plan (47)。Code Review Record 用本期合并 PR 的 inlineCard。初建时按选定参考 REL 准备 ADE Links、Implementation Plan 和 Rollback Plan (48)，核对链接与本期应用、环境及实施窗口一致。REL-9971 的示例为完整可点击的 PRODUCT/kube/deployment?pageNumber=1 地址（保留原链接的 #/app/），实施计划第一段以红色加粗提示本期发布日期和北京时间，随后分段列出可点击的 PRODUCT/kube/configmap 和同一应用 Deployment 地址，回滚计划为“使用ADE回滚至上一版本”。需要说明旧包时在实施计划末尾保留简短复核说明。保存前复核本期发布窗口、全部 PG 链接和回滚计划；如原值发生并发修改，基于新的答案重新合并。
-3. 网页入口为原单「已附加表单 → 对应表单的 … → 编辑表单 → 保存」。在 REL-10203 实测，页面发送以下请求，返回 200 OK。请求体根对象就是按问题 ID 编码的整份答案映射，本次包含 24 项（含 139 和 152 的空选项）。不带 answers、form 或 fieldAnswers 外层。随后页面 POST fielddata 刷新关联字段。保存时不要执行提交或状态流转。
+3. 以下为历史网页证据，本技能仅使用第 4 步公开 API。网页入口为原单「已附加表单 → 对应表单的 … → 编辑表单 → 保存」。在 REL-10203 实测，页面发送以下请求，返回 200 OK。请求体根对象就是按问题 ID 编码的整份答案映射，本次包含 24 项（含 139 和 152 的空选项）。不带 answers、form 或 fieldAnswers 外层。随后页面 POST fielddata 刷新关联字段。保存时不要执行提交或状态流转。
 
 ```http
 PUT /gateway/api/proforma/cloudid/{cloudId}/api/frontend/jira/issue/{issueNumericId}/form/{formInstanceUuid}/answers
 Content-Type: application/json
 ```
 
-4. 独立客户端优先用已授权的 [Atlassian Forms API](https://developer.atlassian.com/cloud/forms/rest/api-group-forms-on-issue/) 执行 Save form answers。其公开契约为 `PUT https://api.atlassian.com/jira/forms/cloud/{cloudId}/issue/{key}/form/{formId}`，JSON 为 `{"answers": <合并后的完整答案映射>}`。网页内部地址和公开契约的请求体不同。公开 API 的读写已在 REL-10205 验证。写入超时先读回并比较再决定是否重试。
+4. 独立客户端使用已授权的 [Atlassian Forms API](https://developer.atlassian.com/cloud/forms/rest/api-group-forms-on-issue/) 执行 Save form answers。其公开契约为 `PUT https://api.atlassian.com/jira/forms/cloud/{cloudId}/issue/{key}/form/{formId}`，JSON 为 `{"answers": <合并后的完整答案映射>}`。网页内部地址和公开契约的请求体不同。公开 API 的读写已在 REL-10205 验证。写入超时先读回并比较再决定是否重试。
    REL-10205 的实测使用已授权客户端通过 HTTP Basic 访问上述 Atlassian 官方 Forms 地址。使用时核对当前站点、权限和表单实例。该次表单列表与实例 GET 都返回 200，精确匹配到一个未提交、未锁定的正式表单，state.answers 含 22 项。每次使用实际读取的答案集合，勿套用网页建单时的字段数量。
 
    保存前核对 design.questions 中的 jiraField 与 Jira REST v3 当前字段原值。REL-10205 中的表单快照仍保留旧标题、普通文本链接及未格式化的计划。以已确认的 Jira 当前值对齐 71（Summary）、129（Release Notes）、56（ADE Links）、47（Implementation Plan），富文本保留完整 ADF。临写前重读表单及相关 Jira 字段，发现并发变化则重新合并。对同一实例 PUT 一次后 GET 回读，22 项答案逐项相等，主单关联字段（含 8 个 PG Smart Link）与保存前一致。该实测覆盖原有实例的读取、保存和回读；未测试创建或挂载表单。

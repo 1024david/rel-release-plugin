@@ -28,7 +28,7 @@ codex plugin add rel-release@rel-release-marketplace
 ## 连接与权限
 
 - **Atlassian MCP**。复用自己已授权的 Atlassian 连接。未配置时，可按需连接官方 Atlassian MCP，并用自己的账号授权。Jira 看板、Bitbucket 仓库及流水线仍受账号权限限制。 [Atlassian MCP 官方说明](https://support.atlassian.com/atlassian-ai-gateway/docs/get-started-with-the-atlassian-remote-mcp-server/)
-- **Jira Forms**。建单后挂载、保存和回读 `Create Routine Release Form` 需要独立的 Forms API 访问。纯 API 用法请看 [Windows 上的 Forms API 授权](plugins/rel-release/skills/routine-release-jira/references/forms-auth.md)。
+- **Jira Forms**。建单后挂载、保存和回读 `Create Routine Release Form` 需要独立的 Forms API 访问。REL 工单流程仅使用 API；用法请看 [Windows 上的 Forms API 授权](plugins/rel-release/skills/routine-release-jira/references/forms-auth.md)。
 - **Cadence 和 ADE**。按工时取数时使用已有 Cadence 权限，核对构建和部署时使用已有 Bitbucket / ADE 权限。
 
 如果需要单独添加官方 Atlassian MCP，下面的命令用于一次性连接，可能启动 Atlassian 的登录授权流程。已经有可用连接时可以直接使用。
