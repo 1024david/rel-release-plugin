@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>配置 Jira Forms</title>
+<style>
+  :root { color-scheme: light dark; font: 14px/1.5 system-ui, sans-serif; }
+  body { margin: 0; padding: 12px 16px 16px; }
+  form { display: grid; gap: 12px; }
+  label { display: grid; gap: 6px; }
+  input { box-sizing: border-box; width: 100%; min-height: 36px; padding: 6px 9px; font: inherit; }
+  button { justify-self: start; min-height: 36px; padding: 5px 12px; font: inherit; }
+  p { margin: 0; min-height: 21px; overflow-wrap: anywhere; }
+</style>
+<form id="config">
+  <p id="account">正在读取 Atlassian 邮箱…</p>
+  <label for="token">Jira API Token
+    <input id="token" type="password" autocomplete="off" maxlength="4096" required disabled>
+  </label>
+  <button id="save" type="submit" disabled>验证并保存</button>
+  <p id="status" role="status" aria-live="polite"></p>
+</form>
+<script>
+  const form = document.getElementById("config");
+  const account = document.getElementById("account");
+  const token = document.getElementById("token");
+  const save = document.getElementById("save");
+  const status = document.getElementById("status");
+  const pending = new Map();
+  let id = 0, hostOrigin, initialized = false, email = "", busy = false;
+
+  function send(message) {
+    parent.postMessage({ jsonrpc: "2.0", ...message }, hostOrigin === "null" || !hostOrigin ? "*" : hostOrigin);
+  }
+  function request(method, params) {
+    return new Promise((resolve, reject) => {
+      const requestId = ++id;
+      const timeout = setTimeout(() => {
+        pending.delete(requestId);
+        reject(new Error("设置服务未响应，请重试。"));
+      }, 55000);
+      pending.set(requestId, { resolve, reject, timeout });
+      send({ id: requestId, method, params });
+    });
+  }
+  addEventListener("message", event => {
+    const message = event.data;
+    if (event.source !== parent || !message || message.jsonrpc !== "2.0" ||
+        (hostOrigin && event.origin !== hostOrigin)) return;
+    const item = pending.get(message.id);
+    if (item) {
+      hostOrigin ??= event.origin;
+      pending.delete(message.id);
+      clearTimeout(item.timeout);
+      if (message.error) item.reject(new Error("设置服务拒绝了请求。"));
+      else item.resolve(message.result);
+    }
+    if (message.method === "ui/notifications/tool-result" && typeof message.params?.structuredContent?.email === "string") {
+      email = message.params.structuredContent.email;
+      account.textContent = email || "请先返回插件设置，保存 Atlassian 邮箱。";
+      token.disabled = !email || busy;
+      save.disabled = token.disabled || !token.value;
+    }
+  });
+  token.addEventListener("input", () => { save.disabled = !email || !token.value || busy; });
+
+  async function call(name, args = {}) {
+    const result = await request("tools/call", { name, arguments: args });
+    if (result?.isError || !result?.structuredContent) {
+      throw new Error(result?.content?.[0]?.text || "设置服务返回无效结果。");
+    }
+    return result.structuredContent;
+  }
+  const encode = input => btoa(Array.from(new Uint8Array(input), byte => String.fromCharCode(byte)).join(""));
+  const decode = value => Uint8Array.from(atob(value), byte => byte.charCodeAt(0));
+  form.addEventListener("submit", async event => {
+    event.preventDefault();
+    if (!initialized || !email || !token.value || busy) return;
+    busy = token.disabled = save.disabled = true;
+    status.textContent = "正在验证 Jira Forms…";
+    let plain, raw;
+    try {
+      const subtle = globalThis.crypto?.subtle;
+      if (!subtle) throw new Error("当前窗口无法加密 Token，请更新 Codex 后重试。");
+      const session = await call("begin_jira_forms");
+      const publicKey = await subtle.importKey("spki", decode(session.public_key), { name: "RSA-OAEP", hash: "SHA-256" }, false, ["encrypt"]);
+      const secret = await subtle.generateKey({ name: "AES-GCM", length: 256 }, true, ["encrypt"]);
+      raw = new Uint8Array(await subtle.exportKey("raw", secret));
+      plain = new TextEncoder().encode(token.value.trim());
+      const iv = crypto.getRandomValues(new Uint8Array(12));
+      const wrapped = await subtle.encrypt("RSA-OAEP", publicKey, raw);
+      const ciphertext = await subtle.encrypt({
+        name: "AES-GCM", iv, additionalData: new TextEncoder().encode(session.id)
+      }, secret, plain);
+      const result = await call("save_jira_forms", { id: session.id, wrapped: encode(wrapped), iv: encode(iv), ciphertext: encode(ciphertext) });
+      if (result.saved !== true) throw new Error("未收到保存确认。");
+      token.value = "";
+      status.textContent = "Jira Forms 已配置，正式模板读取验证通过。";
+    } catch (error) {
+      status.textContent = error.message;
+    } finally {
+      plain?.fill(0);
+      raw?.fill(0);
+      busy = token.disabled = false;
+      save.disabled = !token.value;
+    }
+  });
+  request("ui/initialize", {
+    appInfo: { name: "REL Jira Forms", version: "0.2.2" }, appCapabilities: {}, protocolVersion: "2026-01-26"
+  }).then(() => {
+    initialized = true;
+    send({ method: "ui/notifications/initialized", params: {} });
+    new ResizeObserver(() => send({
+      method: "ui/notifications/size-changed", params: { height: document.body.offsetHeight }
+    })).observe(document.body);
+  }).catch(error => { status.textContent = error.message; });
+</script>
+</html>

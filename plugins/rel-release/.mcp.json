@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "rel-jira-forms": {
+      "command": "python",
+      "args": [
+        "-B",
+        "./server/forms_settings.py"
+      ],
+      "cwd": "."
+    }
+  }
+}

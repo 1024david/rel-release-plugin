@@ -21,7 +21,9 @@ codex plugin add rel-release@rel-release-marketplace
 
 ## 配置 Jira Forms
 
-在 Codex 的「REL 发布助手」插件详情中进入设置，或在对话里调用 `$configure-jira-forms`。在 Windows 凭据提示中填写自己的 Atlassian 邮箱和 Jira API Token。读取到 REL 项目的正式模板后，插件才会加密保存凭据。整个步骤在本机完成，无需打开浏览器。
+打开 Codex 的「REL 发布助手」插件详情，在「设置 → Jira Forms」填写 Atlassian 邮箱，再点击「配置 Jira Forms」输入 API Token。验证通过后会显示「已配置」，Token 保存在当前 Windows 用户的加密凭据中。更换邮箱后要为新账号验证 Token。
+
+设置服务需要 Windows、Python 3.10 或更高版本，以及 Python 的 `cryptography` 包。缺少该包时，在本机运行 `python -m pip install cryptography`，再重新打开插件详情。也可以调用 `$configure-jira-forms` 使用 Windows 凭据提示。
 
 ## 连接与权限
 

@@ -1,10 +1,26 @@
-﻿$ErrorActionPreference = 'Stop'
+﻿param([switch]$FromStdin)
 
-try {
-    $credential = Get-Credential -Message '配置 Jira Forms。用户名填 Atlassian 邮箱，密码填 Jira API Token。'
-} catch {
-    Write-Output '无法打开凭据提示。请在本机 Windows PowerShell 中运行此脚本。'
-    exit 1
+$ErrorActionPreference = 'Stop'
+
+if ($FromStdin) {
+    [Console]::InputEncoding = [Text.UTF8Encoding]::new($false)
+    [Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
+    try {
+        $inputData = [Console]::In.ReadToEnd() | ConvertFrom-Json
+        $password = ConvertTo-SecureString -String $inputData.token -AsPlainText -Force
+        $credential = [PSCredential]::new($inputData.email, $password)
+        Remove-Variable inputData
+    } catch {
+        Write-Output '本机未收到有效的 Jira Forms 配置。'
+        exit 1
+    }
+} else {
+    try {
+        $credential = Get-Credential -Message '配置 Jira Forms。用户名填 Atlassian 邮箱，密码填 Jira API Token。'
+    } catch {
+        Write-Output '无法打开凭据提示。请在本机 Windows PowerShell 中运行此脚本。'
+        exit 1
+    }
 }
 
 if (-not $credential) {
