@@ -7,7 +7,7 @@ PAAS-GO 的 Jira 项目 key 为 `PG`。用户按迭代查询时可指定看板�
 1. **解析看板。** Jira REST 使用 `GET /rest/agile/1.0/board?projectLocation=PG&type=scrum`。Atlassian MCP 使用 `listJiraBoards`，传 `type="CMPScrum"`，按名称查找时可传 `name` 缩小范围。两个入口均按 `startAt` 读到 `isLast=true`，只保留 `location.projectKey=PG` 和 `type=scrum` 的看板。`projectKeyOrId` 按看板筛选器关联的项目查找，会遗漏位于 PAAS-GO 的 PBM Board（10069）。按名称时作去掉前后空格、不区分大小写的全名匹配，按 ID 时核对精确数值。无匹配、同名不唯一或看板不可用时，说明原因并列出可选名称和 ID，等待用户指定。显式指定的看板解析失败时暂停该次查询。
 2. **解析迭代。** 用 `listJiraBoardSprints` 或 `GET /rest/agile/1.0/board/{boardId}/sprint` 读取选中看板的迭代名称、ID 和状态。未指定迭代名时，读齐分页，仅选择唯一处于 `active` 状态的 Sprint。若没有 `active` Sprint 或有多个，报告实际候选并请用户指定迭代。指定迭代名时，有 Atlassian MCP 可用 `getJiraBoardSprintData`，传选中的 `boardId`（字符串）、`sprintName` 和 `includeIssues=true`。核对返回的看板 ID、迭代列表中精确同名项唯一、解析出的迭代 ID，以及看板返回的工单 key 集合。使用 REST 时，通过同一个看板 Sprint 列表接口按 `startAt` 读完各页，精确匹配迭代名。
 3. **读取候选。** REST 使用 `GET /rest/software/1.0/board/{boardId}/sprint/{sprintId}/issue`，请求 `summary,issuetype,status`，跟随 `nextPageToken` 读完。MCP 结果缺少类型等字段时，按已取得的工单 key 分页补查。MCP 只给出类型名时，用 `key in (…) AND issuetype NOT IN subTaskIssueTypes()` 取顶层项，请求 `summary,issuetype,status`。仅按 `project = PG AND sprint = …` 搜索会带入同项目其他看板的工单。查无迭代、同名不唯一、缺字段或分页失败时说明原因，保留只读状态。[Atlassian 看板 API](https://developer.atlassian.com/cloud/jira/software/rest/api-group-board/)
-4. 跳过 Jira 标记为子任务的项（REST 的 `fields.issuetype.subtask`）。其余 PG 工单保留自身 key 和类型，包括 Story、Task、Bug 和 Tech Enhancement；即使有 Epic 父级也保留原 key。每个 key 只列一次。候选清单附上标题、状态，以及看板和迭代各自的名称与 ID。按 [Skill 的默认全量预览和范围确认规则](../SKILL.md#准备字段)确定本次清单。
+4. 跳过 Jira 标记为子任务的项（REST 的 `fields.issuetype.subtask`）。其余 PG 工单保留自身 key 和类型，包括 Story、Task、Bug 和 Tech Enhancement；即使有 Epic 父级也保留原 key。每个 key 只列一次。候选清单附上标题、状态，以及看板和迭代各自的名称与 ID。按 [Skill 的默认范围规则](../SKILL.md#准备字段)确定本次清单。
 
 只读实测中，指定 Team River（8440）和 `River_20261123`（22301）得到 24 项候选。只指定 `Nix_20261109` 时，默认 Team Nix（8371）找到迭代 22414，返回 23 张工单，剔除 14 张子任务后有 9 项候选。只按 PG 项目与同一迭代查询还会多出 PG-4974。每次建单重新读取当期数据。
 
@@ -56,7 +56,7 @@ Bitbucket Cloud REST 基址是 `https://api.bitbucket.org/2.0/repositories/derby
 ## 标题核验与修正
 
 - 建单时向 Jira REST、正式表单或 REL Helper 提交无版本的基础 Summary `【rate-parity】Routine Release`。RateParity Manager 初建主单的目标 Summary 为 `[rate-parity-manager] 【rate-parity】Routine Release`。按当前 schema，待补证据可留空时留空，必填且明确允许 `todo` 时仅在对应证据字段使用。标题始终使用干净的样式，包含占位的历史示例仅供辨认。
-- 创建、附加或保存正式表单后，以及 Initialize 前，读回同一 REL 的 Jira `summary` 和 `Create Routine Release Form` 中关联 `summary` 的问题 71。若 Jira 自动把 App Version 的 `todo` 等占位拼入标题，在原 REL 上同步清理主单和表单答案。以本期确认的干净标题合并保存，避免重放旧标题或改动其他字段。分别复读主单及表单，确认标题干净一致后结束建单或执行 Initialize。
+- 创建、附加或保存正式表单后，以及 Initialize 前，读回同一 REL 的 Jira `summary`、App Name 和 `Create Routine Release Form` 中关联 `summary` 的问题 71。若自动规则在 App Name 写入前生成 `[]`，或将 App Version 的 `todo` 等占位拼入标题，先核对实际 App Name，再在原 REL 上同步修正主单和表单答案。以本期正确标题合并保存，避免重放旧标题或改动其他字段。等待自动规则处理后再次读取主单和表单，确认应用前缀非空、标题格式正确且两处一致；若仍被覆盖，报告实际状态，不重复建单。REL-10328 曾在创建后短暂出现 `[]`，App Name 后写入；此现象不证明自动规则的内部实现。
 - Initialize 后读回原 REL 和新关联的目标单标题，确认证据占位未进入目标标题。两单可保留各自的应用或环境前缀。出现偏差时按已授权范围处理并回读，不重复流转。
 - 有本期实际生产包的 tag 核验结果，并且更新范围包含标题时，可同步使用 `[rate-parity-manager] <已核实 tag> 【rate-parity】Routine Release`。历史 tag、待补证据和演练值不进入本期标题。
 
