@@ -48,7 +48,7 @@ Bitbucket Cloud REST 基址是 `https://api.bitbucket.org/2.0/repositories/derby
 [REL-10207](https://derbysoft.atlassian.net/browse/REL-10207) 从零实测。使用同站点已授权的 Jira API 客户端，认证见[保存原表单的答案](#保存原表单的答案)。Jira 使用本站 REST v3；以下 Forms 路径相对于 https://api.atlassian.com/jira/forms/cloud/{cloudId}。
 
 1. 查重并准备本期数据。Forms GET /project/REL/form 按名称精确选取 Create Routine Release Form，核对模板 UUID 和 issueCreateIssueTypeIds。本站模板起始类型为 Task（3）；Jira 建单后自动补标题前缀并改为 Delivery Collaboration。此次替代建单沿用同次发布当天核实的 8 个 PG；Cadence 独立请求未认证，该范围记为沿用快照。新一期须核对自己的日期、需求与发布资料。
-2. GET /rest/api/3/issue/createmeta/REL/issuetypes/{起始类型ID} 读取可建字段，必要时翻页。POST /rest/api/3/issue 传入本期可创建的字段、项目及起始类型；本例初始 Summary 为「【rate-parity】Routine Release」。枚举用选项 ID，富文本保留 ADF。201 返回 issue key；后续步骤固定使用该 key。结果不明时结合创建时间、创建人、应用和标题查重，实施日期可能尚未同步。
+2. GET /rest/api/3/issue/createmeta/REL/issuetypes/{起始类型ID} 读取可建字段，必要时翻页。POST /rest/api/3/issue 传入本期可创建的字段、项目及起始类型；创建元数据允许时同时填写 App Name，减少自动标题生成时应用为空的机会。本例初始 Summary 为「【rate-parity】Routine Release」。枚举用选项 ID，富文本保留 ADF。201 返回 issue key；后续步骤固定使用该 key。结果不明时结合创建时间、创建人、应用和标题查重，实施日期可能尚未同步。
 3. Forms GET /issue/{key}/form 查实例。已有唯一同名实例时复用；缺少时 POST 同一路径，请求体为 {"formTemplate":{"id":"<已核实的模板 UUID>"}}。实测返回 200。再 GET 核实恰有一个同名实例并取其实例 UUID。添加超时先读回；遇到多份同名实例需先辨认。保留其他表单。
 4. GET /issue/{key}/form/{实例UUID} 读取设计和已有答案，按 design.questions 的 jiraField 合并本期数据，再按[保存原表单的答案](#保存原表单的答案)执行公开 PUT。对于新单缺少、创建屏未提供的字段，用本期已确认值填入表单。REL-10207 保存 22 项答案后，团队、实施日期和产品自动回写 Jira。回读逐项核对表单、主单关联字段以及从参考单复用的报告与检查计划。若写入结果不明，先读回，复用已有单号和实例。
 5. 初建完毕核实 Open，并完成[标题核验与修正](#标题核验与修正)。用户要求 Initialize 时再按[流转及 ISSC 核验](#initialize-与-issc-核验)执行一次。REL-10207 的 REST 流转返回 204；约 5 秒后自动创建草稿 [ISSC-49409](https://derbysoft.atlassian.net/browse/ISSC-49409)，随后核实双侧 ISSC blocks REL、Target Created 为 true 和 Create Target Issue 评论。
