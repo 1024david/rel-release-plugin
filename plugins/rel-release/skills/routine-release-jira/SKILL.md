@@ -25,7 +25,7 @@ description: 为 DerbySoft RateParity 准备 REL Routine Release。按 PAAS-GO S
 首次提交前，记下本次发布的日期、应用、选定的参考 REL、需求来源及已确认的 PG 单号。此处及后续查重、创建、保存表单和回读核验中的“本次发布范围”或“完整 PG 集合”均指这份已确认清单。查询或回填已有工单时，以原单当前字段和本期发布证据为准。
 
 1. 使用准备阶段的查重结果，按应用、实施日和本次发布范围识别已有 REL。Open 单的版本可能仍为 `todo`，本期工时快照也可能增长，先核对是否同一场发布，同一发布复用原单。若用户明确要求另建一张并保留原单，将原单记为查重基线并只读，再单独创建一次。存在范围冲突时，检查用户要创建的是否是另一场发布。同一 tag 在不同发布日可以复用。
-2. 优先走已实测的[纯 API 创建并挂载正式表单](references/interfaces.md#纯-api-创建并挂载正式表单)：Jira REST 建单，Forms API 查找或挂载唯一同名表单，保存并回读本期答案。拿到单号后，挂载、保存或流转失败均在该单上续办。若需替代渠道，核实其授权及用户意图，再参考[正式表单网页请求](references/interfaces.md#正式表单创建)或 [REL Helper](references/interfaces.md#rel-helper-创建)。一次发布只用一个建单渠道。
+2. 使用纯 API 时，先按[Forms API 授权与只读预检](references/forms-auth.md)验证当前凭据能读取正式模板。用户要求纯 API 或不打开浏览器时，凭据或模板不可用就停在提交前。预检通过后，优先走已实测的[纯 API 创建并挂载正式表单](references/interfaces.md#纯-api-创建并挂载正式表单)：Jira REST 建单，Forms API 查找或挂载唯一同名表单，保存并回读本期答案。拿到单号后，挂载、保存或流转失败均在该单上续办。若需替代渠道，核实其授权及用户意图，再参考[正式表单网页请求](references/interfaces.md#正式表单创建)或 [REL Helper](references/interfaces.md#rel-helper-创建)。一次发布只用一个建单渠道。
 3. 拿到 `REL-…` 后，用 Jira 接口核对状态、日期、时间、应用、版本、签名、完整 PG 集合和所选渠道的创建记录。快捷表单的 `Work item created forms` 应有表单实例。首次提交前保留本次查重条件及可用的映射任务标识。若提交超时或结果不明，只读核对 Jira 与原任务，有了单号就结束创建。Jira 搜索暂为零、索引延迟或拿不到结果都不足以证明建单失败。在无法确定原请求未创建工单时停在这里，不通过任一渠道再次建单或确认。仅修正新单确有偏差的字段，例如把需求链接整理成逐项 Smart Link。模板字段与需求链接的偏差可合并为一次编辑，再回读比对。结束时保留创建后的工作流状态。
 
 4. **按名称核对已附加表单。** 参考 REL 提供字段样式与可复用内容，正式表单始终由 Jira REL 项目中当前的 `Create Routine Release Form` 模板提供。使用任一建单渠道后，在新单的「已附加表单」列表中查找该精确名称。已有则复用；若缺少（包括仅有 `REL Multi-Env Form`），通过 Forms API 在新单按当前项目模板 UUID 添加一次，保留其他表单。添加结果不明时先刷新新单复查，避免重复添加或另建 REL。
@@ -41,6 +41,8 @@ description: 为 DerbySoft RateParity 准备 REL Routine Release。按 PAAS-GO S
 
 ## 发布证据回填
 
-用户要求为已有 REL 补齐发布证据时，先读回原单，确认应用、实施日及最终需求范围。按本期已合入 master 的提交核对合并 PR、发布 tag 与 ADE 生产构建，确认它们对应同一版本。将合并 PR 作为 Smart Link 写入 Code Review Record，更新 App Version 和 Package Signature（SHA-256），核对 ADE Links 指向该应用的生产发布页。尚未产生的证据保留待补。回填只更新指定工单，合并代码、打 tag、触发构建以及工单状态流转由相应发布流程负责。
+用户要求为已有 REL 补齐发布证据时，在当前会话使用已授权的 Jira 接口，先读回原单，确认应用、实施日及最终需求范围。接手已结束的 Manager 生产流水线时，用 `ade-pipeline-deploy` 给出的原流水线链接或 UUID、实际构建 tag 和提交核对本期证据。指定原流水线时，证据只取本次对应的构建。按本期已合入 master 的提交核对合并 PR、发布 tag 与 ADE 生产构建，确认它们对应同一版本。将合并 PR 作为 Smart Link 写入 Code Review Record，更新 App Version 和 Package Signature（SHA-256），核对 ADE Links 指向该应用的生产发布页。尚未产生的证据保留待补。回填只更新指定工单，合并代码、打 tag、触发构建以及工单状态流转由相应发布流程负责。
 
 用户指定按最新记录回填时，使用[保存原表单的答案](references/interfaces.md#保存原表单的答案)更新已挂载的 Create Routine Release Form 并回读 Jira。若最新生产包早于本次需求，标明构建日期及发布前仍待确认的范围，回填时以 REL 表单和主单一致为准。关联 ISSC 可在 REL 下一次状态流转时同步；该次流转完成后再核对同步结果。
+
+部署结果按[实际部署后的记录](references/interfaces.md#实际部署后的记录)处理。确认本期同一版本在指定生产环境实际 Apply 成功且就绪后，按已授权范围在原 REL 记录结果。只读核对时列出拟更新项和待确认项。

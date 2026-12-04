@@ -176,6 +176,11 @@ Content-Type: application/json
 
 5. 保存后复读表单及 Jira 主单，核对版本、签名、两条可打开的链接、实施计划与原 PG 集合。已生成 ISSC 时，回填阶段可只读记录其标题及描述作为对照。按发布流程，关联 ISSC 可在 REL 下一次状态流转时同步。待该次业务流转实际发生，再回读同一 ISSC，逐项比对标题版本、Code Review Record 的 PR 链接、SHA256HASH 和 ADE 发布页。以实际字段值报告同步结果。REL-10207 实测至 Initialed 阶段：保存 REL 表单 65 秒后，ISSC-49409 仍保留旧快照；该例尚未验证下一次流转后的结果。
 
+## 实际部署后的记录
+
+- 原流水线只完成 ADE Build 或 Update 时，只能核对构建证据。部署结果需要独立的 ADE Apply 成功证据及同一应用、环境、版本的就绪和完成时间。核对当前 REL 的版本与本次部署一致再记录。
+- 在用户授权记录部署结果时，使用 Jira 评论接口在原 REL 写一条可回读的评论，记录应用、环境、tag、完成时间（含时区）、原构建流水线和 ADE 发布证据链接。保存前查询现有评论，按应用、环境、tag 和原构建流水线 UUID 识别本次发布；能取得 ADE Apply 执行 ID 时，一并用它区分同一构建的多次部署。已有相同结果就回读复用，证据冲突先核对。写入返回不确定时先读回，确认未写入后才重试。原 REL 和关联 ISSC 按各自既有业务流程流转。
+
 ## Jira 查重与回读
 
 - 将本次选定的参考单解析为 `REL-数字`。收到链接时，核对其 HTTPS origin 为 `https://derbysoft.atlassian.net`，从工单地址提取明确的 REL key（如 `/browse/REL-12345`），再用 key 走本站 Jira 只读接口。通过 `getJiraIssue(issueIdOrKey=referenceRelKey,view="evidence")` 确认返回的 key、REL 项目及参考字段。指定值无效、参考单无法读取或必需内容缺失时，创建前说明原因并确认可用的参考单。保留选定的 key 给后续填写和回读步骤。Jira Forms 项目模板及新单表单实例仍按[正式表单流程](#纯-api-创建并挂载正式表单)取得。

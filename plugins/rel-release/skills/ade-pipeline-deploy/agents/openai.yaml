@@ -1,0 +1,6 @@
+interface:
+  display_name: "ADE 自动发布"
+  short_description: "通过 Atlassian 和 Bitbucket Pipeline 完成 ADE 发布与健康验证"
+  default_prompt: "使用 $ade-pipeline-deploy 将指定分支发布到目标环境，核对版本并等待 ADE 部署健康检查完成。"
+policy:
+  allow_implicit_invocation: true

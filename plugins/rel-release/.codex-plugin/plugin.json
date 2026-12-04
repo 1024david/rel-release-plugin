@@ -1,7 +1,7 @@
 {
   "name": "rel-release",
-  "version": "0.1.0",
-  "description": "在 Codex 中准备、创建和核对 RateParity 的例行 REL 发布单。",
+  "version": "0.2.0",
+  "description": "在 Codex 中为 RateParity 准备例行 REL 发布单、核对 ADE 构建与部署证据，并回填已有发布单。",
   "skills": "./skills/",
   "interface": {
     "displayName": "REL 发布助手",
