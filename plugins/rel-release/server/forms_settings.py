@@ -200,7 +200,7 @@ def handle(message):
     if method == "initialize":
         version = params.get("protocolVersion")
         result = {"protocolVersion": version if version in {"2024-11-05", "2025-03-26", "2025-06-18", "2025-11-25"} else "2025-11-25",
-                  "serverInfo": {"name": "rel-jira-forms", "version": "0.2.2"},
+                  "serverInfo": {"name": "rel-jira-forms", "version": "0.2.3"},
                   "capabilities": {"tools": {}, "resources": {}, "experimental": {
                       "openai/settings": {"readTool": "settings_read", "updateTool": "settings_update"},
                       "io.modelcontextprotocol/ui": {}}}}

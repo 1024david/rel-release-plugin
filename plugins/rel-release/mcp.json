@@ -6,7 +6,8 @@
         "-B",
         "./server/forms_settings.py"
       ],
-      "cwd": "."
+      "cwd": "${PLUGIN_ROOT}",
+      "type": "stdio"
     }
   },
   "$schema": "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json"
