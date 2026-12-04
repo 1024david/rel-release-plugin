@@ -51,7 +51,14 @@ Bitbucket Cloud REST 基址是 `https://api.bitbucket.org/2.0/repositories/derby
 2. GET /rest/api/3/issue/createmeta/REL/issuetypes/{起始类型ID} 读取可建字段，必要时翻页。POST /rest/api/3/issue 传入本期可创建的字段、项目及起始类型；本例初始 Summary 为「【rate-parity】Routine Release」。枚举用选项 ID，富文本保留 ADF。201 返回 issue key；后续步骤固定使用该 key。结果不明时结合创建时间、创建人、应用和标题查重，实施日期可能尚未同步。
 3. Forms GET /issue/{key}/form 查实例。已有唯一同名实例时复用；缺少时 POST 同一路径，请求体为 {"formTemplate":{"id":"<已核实的模板 UUID>"}}。实测返回 200。再 GET 核实恰有一个同名实例并取其实例 UUID。添加超时先读回；遇到多份同名实例需先辨认。保留其他表单。
 4. GET /issue/{key}/form/{实例UUID} 读取设计和已有答案，按 design.questions 的 jiraField 合并本期数据，再按[保存原表单的答案](#保存原表单的答案)执行公开 PUT。对于新单缺少、创建屏未提供的字段，用本期已确认值填入表单。REL-10207 保存 22 项答案后，团队、实施日期和产品自动回写 Jira。回读逐项核对表单、主单关联字段以及从参考单复用的报告与检查计划。若写入结果不明，先读回，复用已有单号和实例。
-5. 初建完毕核实 Open；用户要求 Initialize 时再按[流转及 ISSC 核验](#initialize-与-issc-核验)执行一次。REL-10207 的 REST 流转返回 204；约 5 秒后自动创建草稿 [ISSC-49409](https://derbysoft.atlassian.net/browse/ISSC-49409)，随后核实双侧 ISSC blocks REL、Target Created 为 true 和 Create Target Issue 评论。
+5. 初建完毕核实 Open，并完成[标题核验与修正](#标题核验与修正)。用户要求 Initialize 时再按[流转及 ISSC 核验](#initialize-与-issc-核验)执行一次。REL-10207 的 REST 流转返回 204；约 5 秒后自动创建草稿 [ISSC-49409](https://derbysoft.atlassian.net/browse/ISSC-49409)，随后核实双侧 ISSC blocks REL、Target Created 为 true 和 Create Target Issue 评论。
+
+## 标题核验与修正
+
+- 建单时向 Jira REST、正式表单或 REL Helper 提交无版本的基础 Summary `【rate-parity】Routine Release`。RateParity Manager 初建主单的目标 Summary 为 `[rate-parity-manager] 【rate-parity】Routine Release`。按当前 schema，待补证据可留空时留空，必填且明确允许 `todo` 时仅在对应证据字段使用。标题始终使用干净的样式，包含占位的历史示例仅供辨认。
+- 创建、附加或保存正式表单后，以及 Initialize 前，读回同一 REL 的 Jira `summary` 和 `Create Routine Release Form` 中关联 `summary` 的问题 71。若 Jira 自动把 App Version 的 `todo` 等占位拼入标题，在原 REL 上同步清理主单和表单答案。以本期确认的干净标题合并保存，避免重放旧标题或改动其他字段。分别复读主单及表单，确认标题干净一致后结束建单或执行 Initialize。
+- Initialize 后读回原 REL 和新关联的目标单标题，确认证据占位未进入目标标题。两单可保留各自的应用或环境前缀。出现偏差时按已授权范围处理并回读，不重复流转。
+- 有本期实际生产包的 tag 核验结果，并且更新范围包含标题时，可同步使用 `[rate-parity-manager] <已核实 tag> 【rate-parity】Routine Release`。历史 tag、待补证据和演练值不进入本期标题。
 
 ## 正式表单创建
 
@@ -71,12 +78,12 @@ Content-Type: application/json
 }
 ```
 
-两处尖括号是 JSON 对象占位示意。模板 ID、问题 ID 和选项 ID 取自实测的站点/模板，发送前按当前模板核对。按问题类型填写 `{ "text": "…" }`、`{ "date": "YYYY-MM-DD" }`、`{ "choices": ["…"] }` 或 `{ "adf": { "type": "doc", "version": 1, "content": […] } }`。选择题保留选项 ID 的字符串类型。实测模板字段：
+两处尖括号是 JSON 对象占位示意。模板 ID、问题 ID 和选项 ID 取自实测的站点/模板，发送前按当前模板核对。按问题类型填写 `{ "text": "…" }`、`{ "date": "YYYY-MM-DD" }`、`{ "choices": ["…"] }` 或 `{ "adf": { "type": "doc", "version": 1, "content": […] } }`。选择题保留选项 ID 的字符串类型。下表为历史实测字段和答案。占位示例按当前必填性核对后使用，标题遵循[标题核验与修正](#标题核验与修正)。
 
 | 问题 ID | 字段与示例 |
 | --- | --- |
 | 71、143、76、93、137 | Summary `【rate-parity】Routine Release`、App Name `rate-parity-manager`、App Version `todo`、Package Signature `todo`、Maximum Downtime `0`。 |
-| 83 | Implementation Date，取用户指定日期。 |
+| 83 | Implementation Date，默认取目标发布日期；提前量不足时按[临时实施日规则](#临时实施日与恢复目标日期)填写。 |
 | 72、125、126、138 | Target Issue Type `14949`（ISSC）、Team `12747`（go）、Implementation Time `15261`（06:00–06:59 UTC）、AWS Locations `14961`（Oregon）。 |
 | 144、145、147、150 | Client(s) `ALL`、Routine Release Category `14939`（Feature Release）、Target Issue Change Type `12148`（Normal）、Change Risk `12153`（Low）。 |
 | 157、158、159 | CSI: Billable `26539`（Standard）、DS: Products `26521`（PROD/Exchange Rate Parity）、DS: Customers 空数组。 |
@@ -126,7 +133,7 @@ Content-Type: application/json
 
 用返回的 `tabSchemas`、映射值及当前应用数据构建下列 body。`tabFields` 是以真实 tabKey 为键的对象，每个 tab 的字段来自 `tabSchemas[].fieldGroups[].fields[]`。按 `fieldKey`、`controlType`、`required`、`readonly`、`options` 和 `subFields` 解释默认 `value`，保留公共页和选中的环境页。提交数组的元素为 `{fieldKey,value}`；按 1.1.2 客户端约定把最终 value 序列化为字符串：普通数组以换行拼接，`appDeploy` 是 `{"apps":[…]}` 的 JSON 字符串，附件/图片是附件信息数组的 JSON 字符串。按实际映射和本次阶段填写 Summary、Release Notes、实施日与时段、应用、版本、包签名、审查链接和实施回滚计划；检查动态必填项，防止继承来源 Issue 的旧值。`selectedTypes` 仅选本次目标环境，参考单为 `["ISSC"]`。
 
-RateParity Manager 初建且构建待定时，COMMON 的 `codeReview` 填 `todo`。ISSC 的 `appDeploy` 结构如下，整个对象应序列化为字符串。本期可核实的值直接替换对应的占位，字段以服务端当前返回的 schema 为准。
+以下为构建待定时历史使用的 ISSC `appDeploy` 结构，整个对象应序列化为字符串。按当前 schema 填写，已有可核实的值直接使用，允许留空时留空。必填且支持 `todo` 的待补字段才使用占位，包括适用时的 COMMON `codeReview`。本期 Summary 另按[标题核验与修正](#标题核验与修正)处理。
 
 ```json
 {"apps":[{"appName":"rate-parity-manager","overrides":{"appVersion":"todo","packageSignature":"todo","sdlc":"todo","awsLocations":["us-west-2 (Oregon)"],"adeLinks":"todo"}}]}
@@ -149,19 +156,26 @@ Content-Type: application/json
 
 北京时 14:26:57 原单进入 Initialed，14:27:02 系统创建草稿 [ISSC-49400](https://derbysoft.atlassian.net/browse/ISSC-49400)，14:27:05 建立 ISSC blocks REL 链接并回写 Target Created 字符串 `true`，14:27:06 原单出现 Create Target Issue 评论。仅执行了一次 Initialize。独立客户端按同一组结果验收，不另发 ISSC 创建请求。
 
-1. 读指定 REL 的状态、日期、Target Issue Type（`customfield_14658`）、Target Created（`customfield_14707`）、`issuelinks` 和正式表单。用同一原单号向 Jira 查询 `GET /rest/api/3/issue/{key}/transitions?expand=transitions.fields`，从结果选 `name=Initialize` 且目标状态为 `Initialed` 的 transition。实查 ID 为 `261`，以当前结果为准。
+1. 读指定 REL 的状态、日期、Target Issue Type（`customfield_14658`）、Target Created（`customfield_14707`）、`issuelinks` 和正式表单。按[标题核验与修正](#标题核验与修正)回读并校正主单及正式表单标题。用同一原单号向 Jira 查询 `GET /rest/api/3/issue/{key}/transitions?expand=transitions.fields`，从结果选 `name=Initialize` 且目标状态为 `Initialed` 的 transition。实查 ID 为 `261`，以当前结果为准。
 2. 走 Jira REST `POST /rest/api/3/issue/{key}/transitions`，请求至少含 `{"transition":{"id":"<当前可用 ID>"}}`。使用连接器时调用 `transitionJiraIssue`。按 transition metadata 和已核实的发布数据填流转屏幕字段。当前模板元数据包括 Release Check Plan（`customfield_15095`）、Release Notes（`description`）、Rollback Plan（`customfield_14651`）和 PaaS Release Approver（`customfield_14646`）。保持原单中已核实的值及 ADF，审批人用本期确认的 Jira accountId。Jira 公共 REST 正常返回 `204 No Content`。参考 [Jira REST Transitions](https://developer.atlassian.com/cloud/jira/platform/rest/v3/api-group-issues/#api-rest-api-3-issue-issueidorkey-transitions-post)。
-3. 回读原 REL，确认其状态为 `Initialed`，然后短时间内只读重查 `issuelinks`、Target Created、活动记录和评论。查对来自 ISSC 项目的实际关联 key，读取该 ISSC 校验链接方向和状态。可辅以 JQL `project = ISSC AND issue in linkedIssues("REL-…")`。参考 [REL-9971](https://derbysoft.atlassian.net/browse/REL-9971) 实际由 [ISSC-48673](https://derbysoft.atlassian.net/browse/ISSC-48673) blocks REL，Target Created 为 `true`，另有 Create Target Issue 记录。
+3. 回读原 REL，确认其状态为 `Initialed`，然后短时间内只读重查 `issuelinks`、Target Created、活动记录和评论。查对来自 ISSC 项目的实际关联 key，读取该 ISSC 校验链接方向、状态及标题，核对原 REL 标题。可辅以 JQL `project = ISSC AND issue in linkedIssues("REL-…")`。参考 [REL-9971](https://derbysoft.atlassian.net/browse/REL-9971) 实际由 [ISSC-48673](https://derbysoft.atlassian.net/browse/ISSC-48673) blocks REL，Target Created 为 `true`，另有 Create Target Issue 记录。
    纯 API 实测（REL-10205，2026-11-27，北京时间）：确认原单 Open、目标类型 ISSC、正式表单已保存及审批人后，调用 transitionJiraIssue 一次，传入当次查得的 transitionId 261 和 customfield_14646 的 accountId，其余已填流转字段沿用原值。15:06:03 进入 Initialed，15:06:09 自动生成草稿 ISSC-49407，15:06:14 建立 ISSC blocks REL 关联，15:06:15 回写 Target Created，15:06:16 出现 Create Target Issue 评论。首次回读曾暂时为空，两侧工单及关联 JQL 随后均确认同一个 ISSC。此例的审批人及 ID 不作为其他发布的默认值。
 
 4. 状态已经改变但没有关联 ISSC 时，报告 REL 当前状态、标记、相关活动及链接核对结果，保留原单供后续检查 Jira 自动化执行记录。超时也先读回状态和记录。预期的 ISSC 由 Jira 自动化创建，重复流转或直接建 ISSC 会破坏查重和关联。
+
+## 临时实施日与恢复目标日期
+
+1. 按北京时间和公司工作日历计算最晚建单日。目标日期的前一天起倒数第 3 个工作日，跳过休息日和节假日，计入调休上班日。若今天已过截止日，从目标日期次日起逐日往后查找最早可用的发布日，直到该日的最晚建单日不早于今天，得到最早可选日。未指定临时日期时，默认从最早可选日再顺延 2 个公司工作日；如该日无可用窗口，取下一可用发布日。用户指定临时日期或顺延天数时，按指定值选择并重新核对提前量。日历不明确且影响结果时，先确认相关日期。提前量不足的提醒仍需给出；临时填表日期不会补足实际客户通知提前量。
+2. 预览和查重时保留目标发布日期、临时实施日、应用和范围。创建时将临时日期写入 Implementation Date，实施计划的日期提示与字段保持一致，并在计划注明「临时实施日 YYYY-MM-DD，目标发布日期 YYYY-MM-DD，进入 Initialed 后恢复」。继续使用本期已确认的发布范围。拿到 REL 单号后始终在同一张单续办。
+3. 确认原单为 `Initialed` 后，检查目标发布窗口仍可用并读取原表单和主单。按[保存原表单的答案](#保存原表单的答案)在同一个 Create Routine Release Form 中把 Implementation Date（问题 83，Jira `customfield_13102`）和 Implementation Plan（问题 47，Jira `customfield_13130`）更新为目标日期，移除临时日期提示，保留其他答案及原实施时段，另有指定时段时同步对应字段与计划。发送前按当前模板确认映射。若两处日期及计划已符合预期，只做回读。若实施日已被另改、表单与主单不一致或 API 拒绝，报告实际日期和待办事项。
+4. 回读主单及正式表单的日期、时段和实施计划，并读取已关联 ISSC 的日期。若 ISSC 仍保留临时日期，列出两侧实际日期并标注待同步，等下一次正常流转再核对。无需为了改期重复 Initialize、另建工单或触发部署。
 
 ## 保存原表单的答案
 
 先确认原 REL、应用、目标环境与实施日。按[构建核验](#bitbucket-标签pr-和构建)比较最新记录时，查看各步实际构建的应用、环境、完成时间、产物和 SHA-256；同名步骤可能构建 Stream，较新流水线也可能全部是 UAT。用合入 master 的 PR、tag、提交和对应 ADE PRODUCT 构建作交叉核对，构建详情页用于核验产物和签名。ADE Links（表单问题 56 / Jira customfield_14652）填写目标应用在 ADE PRODUCT 的 Deployment 发布页；具体链接从匹配当前应用及环境的参考 REL 取得。创建渠道返回默认映射时也须核对该字段。若用户要的是最新记录，而最近的生产包早于本次范围，将其作为带日期的构建快照，在实施计划内明确覆盖情况及发布前的复核或替换安排。
 
 1. 从目标工单的表单实例列表按名称精确选取 Create Routine Release Form，记下 issue 数字 ID、该实例 UUID、当前可编辑状态及整份答案。初建请求使用的模板 UUID 与已挂载实例 UUID 用途不同。公开 Forms API 可以用 GET /issue/{key}/form 枚举实例，GET /issue/{key}/form/{formId} 读取问题设计和现有答案。
-2. 保留所有未改的问题和富文本结构，按当前模板更新 App Version (76)、Package Signature (93)、ADE Links (56)、Code Review Record (64)，需要时同步标题 (71) 中的版本和 Implementation Plan (47)。Code Review Record 用本期合并 PR 的 inlineCard。初建时按选定参考 REL 准备 ADE Links、Implementation Plan 和 Rollback Plan (48)，核对链接与本期应用、环境及实施窗口一致。REL-9971 的示例为完整可点击的 PRODUCT/kube/deployment?pageNumber=1 地址（保留原链接的 #/app/），实施计划第一段以红色加粗提示本期发布日期和北京时间，随后分段列出可点击的 PRODUCT/kube/configmap 和同一应用 Deployment 地址，回滚计划为“使用ADE回滚至上一版本”。需要说明旧包时在实施计划末尾保留简短复核说明。保存前复核本期发布窗口、全部 PG 链接和回滚计划；如原值发生并发修改，基于新的答案重新合并。
+2. 保留所有未改的问题和富文本结构，按当前模板更新 App Version (76)、Package Signature (93)、ADE Links (56)、Code Review Record (64)，仅在本期实际构建 tag 已核验且更新范围包含标题时，才同步标题 (71) 中的版本。按本次回填范围更新 Implementation Plan (47)。Code Review Record 用本期合并 PR 的 inlineCard。初建时按选定参考 REL 准备 ADE Links、Implementation Plan 和 Rollback Plan (48)，核对链接与本期应用、环境及实施窗口一致。REL-9971 的示例为完整可点击的 PRODUCT/kube/deployment?pageNumber=1 地址（保留原链接的 #/app/），实施计划第一段以红色加粗提示本期发布日期和北京时间，随后分段列出可点击的 PRODUCT/kube/configmap 和同一应用 Deployment 地址，回滚计划为“使用ADE回滚至上一版本”。需要说明旧包时在实施计划末尾保留简短复核说明。保存前复核本期发布窗口、全部 PG 链接和回滚计划；如原值发生并发修改，基于新的答案重新合并。
 3. 网页入口为原单「已附加表单 → 对应表单的 … → 编辑表单 → 保存」。在 REL-10203 实测，页面发送以下请求，返回 200 OK。请求体根对象就是按问题 ID 编码的整份答案映射，本次包含 24 项（含 139 和 152 的空选项）。不带 answers、form 或 fieldAnswers 外层。随后页面 POST fielddata 刷新关联字段。保存时不要执行提交或状态流转。
 
 ```http
@@ -185,6 +199,6 @@ Content-Type: application/json
 
 - 将本次选定的参考单解析为 `REL-数字`。收到链接时，核对其 HTTPS origin 为 `https://derbysoft.atlassian.net`，从工单地址提取明确的 REL key（如 `/browse/REL-12345`），再用 key 走本站 Jira 只读接口。通过 `getJiraIssue(issueIdOrKey=referenceRelKey,view="evidence")` 确认返回的 key、REL 项目及参考字段。指定值无效、参考单无法读取或必需内容缺失时，创建前说明原因并确认可用的参考单。保留选定的 key 给后续填写和回读步骤。Jira Forms 项目模板及新单表单实例仍按[正式表单流程](#纯-api-创建并挂载正式表单)取得。
 - 常用字段为 `description`（Release Notes）、`customfield_14656`（应用）、`customfield_14649`（版本）、`customfield_13102`（日期）、`customfield_14659`（时段）、`customfield_14662`（包签名）。复用三项富文本字段时，按字段 ID 对照读取选定参考单与新单。Test Report Record 为 `customfield_14655`，Sonar Metrics Record 为 `customfield_14657`，Release Check Plan 为 `customfield_15095`。创建后若字段缺失或与本期预期值有偏差，用一次 `editJiraIssue(additional_fields=…)` 更新新单。值使用 ADF 文档，保留段落、换行、报告链接及检查项顺序。Release Check Plan 直接复制选定参考单的完整富文本，包括原有的 `[done]` 等标记。回读新单，比对该字段的完整内容与格式，同时核对两项记录及新单工作流状态。
-- 建单前使用 `searchJiraIssuesUsingJql` 查 `project = REL AND cf[13102] = "YYYY-MM-DD"`。按应用与需求核对；刚创建的标题可能尚未补齐前缀。异常重试时也检查报告人最近创建的 REL，覆盖索引延迟或日期未持久化的情况。
+- 建单前使用 `searchJiraIssuesUsingJql` 查 `project = REL AND cf[13102] = "YYYY-MM-DD"`。使用临时实施日时分别查询两个日期，按应用与需求核对是否同一次发布。刚创建的标题可能尚未补齐前缀。异常重试时也检查报告人最近创建的 REL，覆盖索引延迟或日期未持久化的情况。
 - 成功后 `getJiraIssue(issueIdOrKey=relKey,view="evidence",responseContentFormat="html")`。按集合比较全部 PG key。若 Jira 将 URL 存为纯文本，用 `editJiraIssue` 只补全新单的 `description`：`contentFormat=html`，每个父单用 `<a href="https://derbysoft.atlassian.net/browse/PG-…" data-card-appearance="inline"></a>`，用 `<br>` 分行，再次回读。保留初始状态。
 - 核验样例为 [REL-10061](https://derbysoft.atlassian.net/browse/REL-10061)。它由正式 shortcut 创建；已实查 Jira 字段、Smart Links、Bitbucket 远端与生产构建。此次 Cadence 使用工作台已完成的查询。接口创建已用 [REL-10063](https://derbysoft.atlassian.net/browse/REL-10063) 实测，完成 OAuth、来源 Issue 映射、单个 ISSC 环境确认，以及 Jira 回读。5 个 PG Smart Link、生产包签名及原样复用的 Release Check Plan 均已核对。
