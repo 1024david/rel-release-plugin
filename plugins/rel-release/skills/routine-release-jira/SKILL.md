@@ -1,30 +1,30 @@
 ---
 name: routine-release-jira
-description: 为 DerbySoft RateParity 准备 REL Routine Release。默认从 PAAS-GO Scrum 看板的当前 Sprint 读取 PG 候选，经明确确认后建单，支持指定看板、迭代或 Cadence 工时来源及只读对照、Initialize 和发布证据回填。
+description: 为 DerbySoft RateParity 准备 REL Routine Release。默认从 PAAS-GO Scrum 看板的当前 Sprint 读取 PG 候选并按用户指定或默认范围建单，支持指定看板、迭代或 Cadence 工时来源及只读对照、Initialize 和发布证据回填。
 ---
 
 # RateParity 例行发布单
 
-用户只说“新建 REL 单”时，按初次建单处理。交付可打开的 Open 工单，返回状态、实施窗口、实际使用的参考 REL、已确认发布的 PG 清单、需求来源（Cadence 快照日期，或 Scrum 看板和迭代各自的名称与 ID）和待回填字段。用户明确要求时，用 Jira 接口将原单从 Open 流转到 Initialed，并核实 Jira 自动创建并关联的目标单。后续审批和生产部署由发布流程负责人处理。
+用户只说“新建 REL 单”时，按初次建单处理。交付可打开的 Open 工单，返回状态、实施窗口、实际使用的参考 REL、本次发布的 PG 清单、需求来源（Cadence 快照日期，或 Scrum 看板和迭代各自的名称与 ID）和待回填字段。用户明确要求时，用 Jira 接口将原单从 Open 流转到 Initialed，并核实 Jira 自动创建并关联的目标单。后续审批和生产部署由发布流程负责人处理。
 
 查询、建单、Initialize 和回填都默认复用当前 Chrome 工作配置中已登录的 Jira 会话。按[授权顺序与只读预检](references/forms-auth.md#授权顺序与只读预检)核对站点、账号和本次操作所需权限。浏览器会话无法完成本次操作时，先检查已有 API 授权，确实缺少授权再引导用户配置 Atlassian 邮箱和 API Token。用户本次明确要求纯 API 或不要打开浏览器时，直接走符合要求的 API 渠道。
 
 ## 准备字段
 
-用户只问某个迭代有哪些需求时，直接按下方迭代规则只读列出候选即可。发布日期、提前量和范围确认用于实际建单。
+用户只问某个迭代有哪些需求时，直接按下方迭代规则只读列出候选即可。发布日期、提前量和范围核验用于实际建单。
 
 1. 目标发布日期默认按 Asia/Shanghai 取下周一，用户指定的日期优先。从目标发布日前一天按公司工作日历倒数，第 3 个工作日为最晚建单日，截止日当天仍可建单。提前量不足时，按[临时实施日与恢复目标日期](references/interfaces.md#临时实施日与恢复目标日期)选择留有额外余量的临时实施日，在建单预览说明两个日期及原因。临时实施日不改变已选 Sprint 或工时区间。
 2. 并行查询同日 REL、选定的参考 REL 和本次需求候选。默认参考单是 [REL-9971](https://derbysoft.atlassian.net/browse/REL-9971)，本次可指定其他单号或本站链接，按[参考单读取规则](references/interfaces.md#jira-查重与回读)核验。需求来源按用户输入选择：
    - 默认按[看板与迭代读取规则](references/interfaces.md#paas-go-scrum-看板与迭代)读取所选 PAAS-GO Scrum 看板的当前 Sprint。未指定看板时用 Team Nix（8371），未指定迭代时用该看板唯一处于 `active` 状态的 Sprint。用户指定迭代名时精确匹配，支持历史迭代。用每张非子任务工单自身的单号列候选，按 key 去重。无法唯一确定当前 Sprint 或读取失败时，报告原因并停在预览。
    - 只有用户明确指定按 Cadence 工时日历取需求时，才按[日历读取与归父规则](references/interfaces.md#cadence-与-jira-归父)读取人工登记的工单，逐项归到直接父单（无父单则取自身），去重后筛选 PG 单号。工时成员默认沿用 David Zhang、Lei Cao、XinChen Jiang；双周发布且未指定工时范围时，取目标发布周之前连续两周的周一至周日，按当前排期核对。
-   - 建单前列出来源及完整候选（单号、标题，迭代方式附类型和状态），默认纳入本期全部符合上述来源规则且已去重的候选。用户直接确认即采用全量，也可以指定排除项或仅纳入指定单号。收到确认后，将最终清单逐行写成 Release Notes 的 Jira Smart Link。清单为空、读取不完整、指定了候选外的单号或仍未确认时停在预览。更换来源、看板、迭代、发布日期或选项后重新确认。恢复一次已提交的建单时沿用该次已确认的清单。
+   - 建单前列出来源及完整候选（单号、标题，迭代方式附类型和状态），默认纳入本期全部符合上述来源规则且已去重的候选。用户明确要求创建发布单时，直接采用全量候选；用户可指定排除项或仅纳入指定单号。将最终清单逐行写成 Release Notes 的 Jira Smart Link，并在交付时列出完整清单及各项状态。清单为空、读取不完整或指定了候选外的单号时停在预览并说明原因；用户要求先预览或确认时遵照执行。更换来源、看板、迭代、发布日期或选项后重新核验范围。恢复一次已提交的建单时沿用该次清单。
 3. 初建时，本期尚未定版且未指定已完成的构建，待补的发布证据优先留空。仅当当前表单或 API 要求非空且接受 `todo` 时，在对应的证据字段（如 App Version、Code Review Record 或 Package Signature）填 `todo`，并在实施计划注明定版后补回原单。跳过对上一期 tag、PR 和构建日志的查询。已有本期发布版本或明确要求核验生产包时，按[接口说明](references/interfaces.md)查对应的 master 提交、合并 PR 和成功的 Manager PROD 构建。沿用上期标签需用户就本期明确同意，并说明上线前还需核实最终包。
 4. 从选定的参考 REL 读取本期可复用的 Summary 样式、分类与应用配置、实施时段及计划。初建使用表单 Summary `【rate-parity】Routine Release`，RateParity Manager 主单标题为 `[rate-parity-manager] 【rate-parity】Routine Release`。标题禁止带 `todo` 等版本占位。默认参考单的其他配置为 `rate-parity-manager`、Feature Release、go、ALL、Standard、Rate Parity、us-west-2 (Oregon)、ISSC、Normal、Low、预计停机 0 分钟，时段为 06:00–06:59 UTC，即北京时间 14:00–14:59。按本期确认的应用、目标环境、日期和时段填写；实施计划中的日期和时间须与字段一致。ADE Links 填匹配本期应用和环境的 PRODUCT 应用发布页。实施计划复用适用的日期提醒样式、ConfigMap 和应用发布链接；回滚计划沿用适用的参考文本。发布需求、版本、签名、合并 PR、ISSC/SDLC 编号、审批及完成记录按本期证据和流程填写。具体富文本格式见[表单回填](references/interfaces.md#保存原表单的答案)。
 5. 从同一参考 REL 复用 Test Report Record、Sonar Metrics Record 和 Release Check Plan。前两项优先使用本期提供的报告或指标，否则复用参考单中的适用内容（默认参考单均为 `N/A`）。Release Check Plan 原样复制所选参考 REL 的完整字段，保留分组、换行、条目顺序和全部原始标记，包括 `[done]`。回读后将整字段与所选参考单比对。创建表单未展示这三个字段时，拿到新单号后通过 Jira 接口补齐并回读。
 
 ## 创建并核验
 
-首次提交前，记下本次发布的日期、应用、选定的参考 REL、需求来源及已确认的 PG 单号。此处及后续查重、创建、保存表单和回读核验中的“本次发布范围”或“完整 PG 集合”均指这份已确认清单。查询或回填已有工单时，以原单当前字段和本期发布证据为准。
+首次提交前，记下本次发布的日期、应用、选定的参考 REL、需求来源及最终 PG 单号。此处及后续查重、创建、保存表单和回读核验中的“本次发布范围”或“完整 PG 集合”均指这份最终清单。查询或回填已有工单时，以原单当前字段和本期发布证据为准。
 
 1. 使用准备阶段的查重结果，按应用、目标发布日期和本次发布范围识别已有 REL；使用临时实施日时同时查两个日期。Open 单的版本可能仍为 `todo`，本期工时快照也可能增长，先核对是否同一场发布，同一发布复用原单。若用户明确要求另建一张并保留原单，将原单记为查重基线并只读，再单独创建一次。存在范围冲突时，检查用户要创建的是否是另一场发布。同一 tag 在不同发布日可以复用。
 2. 先用选定渠道只读预检 `Create Routine Release Form`，确认能使用正式模板后再建主单。当前 Chrome 会话可以完成建单时，使用[正式表单](references/interfaces.md#正式表单创建)。使用独立 API 时，按[纯 API 创建并挂载正式表单](references/interfaces.md#纯-api-创建并挂载正式表单)执行 Jira REST 建单、Forms API 查找或挂载唯一同名表单，再保存并回读。拿到单号后，挂载、保存或流转失败均在该单上续办。若需 [REL Helper](references/interfaces.md#rel-helper-创建) 渠道，先核实其授权及用户意图。一次发布只用一个建单渠道。
@@ -35,7 +35,7 @@ description: 为 DerbySoft RateParity 准备 REL Routine Release。默认从 PAA
 
 ## 只读对照 Cadence 工时
 
-用户要求核对已有 REL 的工时覆盖时，读回原单的实施日和 Release Notes，按发布周期和本期成员获取 Cadence 工时快照，应用同一[归父规则](references/interfaces.md#cadence-与-jira-归父)。列出匹配的 PG、仅发布单中出现的 PG、仅工时中出现的 PG，并注明工时周期、成员和快照时间。差集反映登记工时与发布清单的覆盖差异，无法单独判定发布错误。发布范围以已确认的 Release Notes 为准，工时对照全程只读。
+用户要求核对已有 REL 的工时覆盖时，读回原单的实施日和 Release Notes，按发布周期和本期成员获取 Cadence 工时快照，应用同一[归父规则](references/interfaces.md#cadence-与-jira-归父)。列出匹配的 PG、仅发布单中出现的 PG、仅工时中出现的 PG，并注明工时周期、成员和快照时间。差集反映登记工时与发布清单的覆盖差异，无法单独判定发布错误。发布范围以原单的 Release Notes 为准，工时对照全程只读。
 
 ## Initialize 并核验目标单
 
