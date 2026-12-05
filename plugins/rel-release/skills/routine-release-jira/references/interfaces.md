@@ -43,6 +43,14 @@ Bitbucket Cloud REST 基址是 `https://api.bitbucket.org/2.0/repositories/derby
 
 参考 [Bitbucket Refs REST 文档](https://developer.atlassian.com/cloud/bitbucket/rest/api-group-refs/) 和 [REL Helper 字段来源](https://derbysoft.atlassian.net/wiki/x/ZwBtWAE)。
 
+## SDLC 报告核验与回填
+
+1. 回填发布证据时，从已核实的本次应用、环境、版本、提交和具体 ADE Build 记录出发，读取该构建历史的 `SDLC Report Jira` 工单号。指定流水线时仅使用该流水线对应构建的报告；同一 tag 重新构建时按实际构建记录辨认，不用上一期的值或推算编号。
+2. 通过已授权 Jira API 读取该 SDLC 工单，交叉核对报告中的应用、版本、提交和 ADE Build 任务与本次构建一致。报告无法读取、关键信息缺失、存在多个无法消歧的候选或不匹配时，不猜测、不覆盖原值，在交付中说明待核实项。报告状态或构建成功不代表安全发现已解决；如提及扫描结果须按报告事实说明。
+3. 读取 REL 当前 `SDLC Jira Tickets`（本站为 `customfield_15001`）及编辑元数据。该字段当前为单行文本，按历史单样式写入已核实的工单 key；已有相同值则无需修改。已有不同值时先核实是否属于本次范围，无法确定则保留并报告。字段不可编辑或保存失败时保留现状并说明原因。对新值执行一次 Jira 编辑，回读该字段与版本，确认与构建及 SDLC 报告一致；不因本字段重复流转或修改关联 ISSC。此字段不在当前正式表单答案中，以 Jira 主单为准，并在结果中列出报告链接及回填状态。
+
+例如 [SDLC-23144](https://derbysoft.atlassian.net/browse/SDLC-23144) 的 Manager `20261207-v1`、提交 `4f2bd656` 和 ADE Build 均与 [REL-10336](https://derbysoft.atlassian.net/browse/REL-10336) 当次构建对应，已回填 `SDLC-23144`；编号仅作历史示例，每次须重新核验。
+
 ## 纯 API 创建并挂载正式表单
 
 [REL-10207](https://derbysoft.atlassian.net/browse/REL-10207) 从零实测。使用同站点已授权的 Jira API 客户端，认证见[保存原表单的答案](#保存原表单的答案)。Jira 使用本站 REST v3；以下 Forms 路径相对于 https://api.atlassian.com/jira/forms/cloud/{cloudId}。

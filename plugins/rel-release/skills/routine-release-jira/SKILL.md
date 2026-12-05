@@ -47,6 +47,8 @@ description: 为 DerbySoft RateParity 准备 REL Routine Release。默认从 PAA
 
 用户要求为已有 REL 补齐发布证据时，按本次选定的 Jira 授权渠道先读回原单，确认应用、实施日及最终需求范围。接手已结束的 Manager 生产流水线时，用 `ade-pipeline-deploy` 给出的原流水线链接或 UUID、实际构建 tag 和提交核对本期证据。指定原流水线时，证据只取本次对应的构建。按本期已合入 master 的提交核对合并 PR、发布 tag 与 ADE 生产构建，确认它们对应同一版本。将合并 PR 作为 Smart Link 写入 Code Review Record，更新 App Version 和 Package Signature（SHA-256），核对 ADE Links 指向该应用的生产发布页。尚未产生的证据保留待补。补齐发布数据默认包含标题：本期实际生产包对应的 tag 已核验后，将 tag 加入 Summary 并同步正式表单，格式为 `[rate-parity-manager] <已核实 tag> 【rate-parity】Routine Release`；用户明确排除标题时遵从。未核实 tag 和 `todo` 不进入标题。回填只更新指定工单，合并代码、打 tag、触发构建以及工单状态流转由相应发布流程负责。
 
+回填发布证据时还应按[SDLC 报告核验与回填](references/interfaces.md#sdlc-报告核验与回填)查找与本次实际生产构建匹配的 SDLC 报告，将已核实的工单号写入 REL 的 `SDLC Jira Tickets` 并回读。报告缺失、匹配不唯一或无法核实时保留原值，说明待补项；不要沿用其他构建的报告或凭日期猜测。
+
 用户指定按最新记录回填时，使用[保存原表单的答案](references/interfaces.md#保存原表单的答案)更新已挂载的 Create Routine Release Form 并回读 Jira。若最新生产包早于本次需求，标明构建日期及发布前仍待确认的范围，回填时以 REL 表单和主单一致为准。关联 ISSC 可在 REL 下一次状态流转时同步；该次流转完成后再核对同步结果。
 
 部署结果按[实际部署后的记录](references/interfaces.md#实际部署后的记录)处理。确认本期同一版本在指定生产环境实际 Apply 成功且就绪后，按已授权范围在原 REL 记录结果。只读核对时列出拟更新项和待确认项。
