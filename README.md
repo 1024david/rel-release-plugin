@@ -5,7 +5,7 @@
 | Skill | 用途 |
 | --- | --- |
 | `configure-jira-forms` | 在 Windows 上验证正式表单的读取权限并加密保存凭据。 |
-| `routine-release-jira` | 默认从所选 Jira 看板的当前 Sprint 整理候选，默认排除 Bug，明确指定时可用 Cadence 工时日历，按默认或指定范围创建 REL、挂载正式表单，并按明确指令推进状态或回填。 |
+| `routine-release-jira` | 默认从所选 Jira 看板的当前 Sprint 整理候选，默认排除 Bug，明确指定时可用 Cadence 工时日历，按默认或指定范围创建 REL、挂载正式表单，默认使用参考单审批人流转至 Initialed 并核验目标单；也支持回填。 |
 | `ade-pipeline-deploy` | 查询 Bitbucket 和 ADE 的构建、版本与部署结果，核对原流水线和发布证据。 |
 
 ## 安装
@@ -39,11 +39,11 @@ codex mcp add atlassian-mcp-v2 --url https://mcp.atlassian.com/v2/mcp
 
 ## 开始使用
 
-- **准备新单**。从 Team Nix 当前 Sprint 整理下次发布的需求。核对本期全部候选和同日已有 REL，默认排除 Bug，纳入其余符合范围的候选并创建或复用发布单，挂好正式表单，状态保留 Open。
+- **准备新单**。从 Team Nix 当前 Sprint 整理下次发布的需求。核对本期全部候选和同日已有 REL，默认排除 Bug，纳入其余符合范围的候选并创建或复用发布单，挂好正式表单，默认使用所选参考 REL 的 PaaS Release Approver 流转到 Initialed 并核验目标单；仅在明确要求时保留 Open。
 - **核对构建证据**。核对指定 REL 和原生产流水线对应的 tag、合并 PR、签名及 ADE 发布页。先列出差异，我确认后再回填。
 - **补登部署结果**。确认本期同一版本实际部署到生产并就绪后，把结果记到原 REL。
 
-首次建单会检查提前三个工作日的规则、重复发布单和需求范围。Initialize、回填和发布操作按对话中的明确授权执行。
+首次建单会检查提前三个工作日的规则、重复发布单和需求范围。创建默认包含 Initialize，参考单审批人缺失或不可用时请用户指定；回填和发布操作按对话中的明确授权执行。
 
 ## 更新或卸载
 

@@ -17,4 +17,4 @@
 - 从用户明确配置的客户端取得凭据。本机 Windows 方式只读取上文约定的文件，使用 `Import-Clixml`，不打印内容或认证头。原生设置若已选择账号（`%LOCALAPPDATA%/RelRelease/forms-email.txt`），确认其与凭据的用户名一致；不同则请用户先为所选账号配置 Token。令牌仅用于目标租户的 Atlassian 官方 API。调用时禁用重定向，并在进程内构造 HTTP Basic 认证头。
 - 以当前 Jira 站点的 cloud ID 和凭据类型选择 URL。带范围的 Token 先验证 `https://api.atlassian.com/ex/jira/{cloudId}/forms/project/REL/form`；既有 Basic 客户端使用 `https://api.atlassian.com/jira/forms/cloud/{cloudId}/project/REL/form`。标准 Jira REST v3 用该凭据类型对应的同站 REST 路径。 [Atlassian Forms 认证方式](https://developer.atlassian.com/cloud/forms/rest/intro/#authentication-and-authorization)
 - 用只读请求确认项目模板可见并校验账号和 Jira 权限。出现 `401`、`403` 或返回中缺少唯一正式模板时，在创建主单前报告具体阻塞。始终保留这些限制。
-- 预检通过后，按 [纯 API 创建和挂载正式表单](interfaces.md#纯-api-创建并挂载正式表单) 执行。回读主单和表单，核对发布范围、关键字段和 Open 状态。
+- 预检通过后，按 [纯 API 创建和挂载正式表单](interfaces.md#纯-api-创建并挂载正式表单) 执行。回读主单和表单，核对发布范围、关键字段和初始状态，然后按默认流程流转并核验 Initialed；用户明确要求保留 Open 时不流转。
